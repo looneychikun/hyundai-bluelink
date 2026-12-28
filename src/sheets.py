@@ -12,6 +12,8 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from bluelink import make_async_client
+
 logger = logging.getLogger(__name__)
 
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -186,7 +188,7 @@ async def append_mileage_row(
     date_str = format_la_date(now_utc)
     mileage_int = int(odometer_miles)
 
-    async with httpx.AsyncClient(timeout=20.0) as client:
+    async with make_async_client(timeout=20.0) as client:
         access_token = await _get_google_access_token(env, client)
 
         try:

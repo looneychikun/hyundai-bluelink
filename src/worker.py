@@ -166,7 +166,11 @@ def _get_mcp_server() -> Any:
     async def get_vehicle_mileage() -> dict[str, Any]:
         """Return cached odometer reading, driving range, fuel percentage, and sync timestamp."""
         env = _current_env.get()
-        snapshot = await fetch_cached_vehicle_status(env)
+        try:
+            snapshot = await fetch_cached_vehicle_status(env)
+        except Exception as exc:
+            logger.exception("get_vehicle_mileage failed")
+            raise RuntimeError(f"{type(exc).__name__}: {exc!r}") from exc
         result: dict[str, Any] = {
             "vehicle": snapshot.get("vehicle", DEFAULT_VEHICLE_NAME),
             "odometer_miles": snapshot.get("odometer_miles"),

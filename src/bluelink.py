@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 import json
 import logging
+import sys
 import time
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -17,6 +18,49 @@ from zoneinfo import ZoneInfo
 import httpx
 
 logger = logging.getLogger(__name__)
+
+
+class _WorkersFetchTransport(httpx.AsyncBaseTransport):
+    """httpx AsyncBaseTransport backed by Cloudflare Workers JS ``fetch()``."""
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        import js
+        from pyodide.ffi import to_js
+
+        headers = {
+            k: v
+            for k, v in request.headers.items()
+            if k.lower()
+            not in {"host", "content-length", "connection", "accept-encoding"}
+        }
+        init: dict[str, Any] = {
+            "method": request.method,
+            "headers": headers,
+        }
+        body = request.read()
+        if body and request.method.upper() not in ("GET", "HEAD"):
+            init["body"] = body.decode("utf-8")
+
+        js_resp = await js.fetch(
+            str(request.url),
+            to_js(init, dict_converter=js.Object.fromEntries),
+        )
+        array_buf = await js_resp.arrayBuffer()
+        content = bytes(array_buf.to_bytes())
+        resp_headers = [(k, v) for k, v in js_resp.headers.entries()]
+        return httpx.Response(
+            status_code=int(js_resp.status),
+            headers=resp_headers,
+            content=content,
+            request=request,
+        )
+
+
+def make_async_client(*, timeout: float = 20.0) -> httpx.AsyncClient:
+    """Return an ``httpx.AsyncClient`` compatible with both Workers and CPython."""
+    if sys.platform == "emscripten":
+        return httpx.AsyncClient(transport=_WorkersFetchTransport(), timeout=timeout)
+    return httpx.AsyncClient(timeout=timeout)
 
 BASE_HOST = "api.telematics.hyundaiusa.com"
 ORIGIN = f"https://{BASE_HOST}"
@@ -550,7 +594,7 @@ async def fetch_cached_vehicle_status(
     target_vin = get_env_var(env, "BLUELINK_VIN")
     target_name = get_env_var(env, "BLUELINK_VEHICLE_NAME", DEFAULT_VEHICLE_NAME) or DEFAULT_VEHICLE_NAME
 
-    async with httpx.AsyncClient(timeout=20.0) as client:
+    async with make_async_client(timeout=20.0) as client:
         access_token = await _get_access_token(client, kv, username, password)
         try:
             snapshot = await _fetch_status_once(
