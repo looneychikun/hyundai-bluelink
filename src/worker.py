@@ -10,7 +10,6 @@ Responsibilities:
    appends a row to Google Sheets ``Mileage!A:E``.
 """
 
-from contextlib import AsyncExitStack, asynccontextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
 import hmac
@@ -18,6 +17,17 @@ import json
 import logging
 from typing import Any
 
+# Pre-import heavy dependencies at top level so Cloudflare's deploy-time memory
+# snapshot absorbs their import cost (0 ms request CPU). ``mcp`` itself is
+# imported lazily on first authenticated /mcp call because its transitive
+# dependency ``rpds`` calls getRandomValues() at import time, which Cloudflare
+# disallows during snapshot startup.
+import anyio  # noqa: F401
+from fastapi import FastAPI
+import httpx_sse  # noqa: F401
+import pydantic  # noqa: F401
+import pydantic_settings  # noqa: F401
+import sse_starlette  # noqa: F401
 from workers import WorkerEntrypoint, asgi
 
 from bluelink import (
@@ -32,6 +42,7 @@ from sheets import append_mileage_row
 logger = logging.getLogger(__name__)
 
 _current_env: ContextVar[Any] = ContextVar("worker_env", default=None)
+_mcp_instance: Any = None
 
 
 def _is_valid_bearer_token(auth_header: str | None, expected_token: str | None) -> bool:
@@ -128,8 +139,12 @@ class McpAuthAndEnvMiddleware:
             _current_env.reset(token)
 
 
-def create_mcp_server() -> Any:
-    """Build a fresh stateless Streamable HTTP FastMCP server instance."""
+def _get_mcp_server() -> Any:
+    """Lazily build and cache the stateless FastMCP server after Worker startup."""
+    global _mcp_instance
+    if _mcp_instance is not None:
+        return _mcp_instance
+
     from mcp.server.fastmcp import FastMCP
     from mcp.server.transport_security import TransportSecuritySettings
 
@@ -179,41 +194,36 @@ def create_mcp_server() -> Any:
             "logs": logs,
         }
 
+    _mcp_instance = mcp
     return mcp
 
 
-def create_app() -> Any:
-    """Build the FastAPI app with the MCP server mounted at ``/mcp``.
+async def _mcp_asgi_app(scope: dict[str, Any], receive: Any, send: Any) -> None:
+    """Stateless per-request Streamable HTTP ASGI handler."""
+    from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
-    Importing FastAPI/FastMCP lazily avoids Cloudflare Workers' startup
-    entropy restriction (e.g. OpenTelemetry calling ``uuid4()`` on import),
-    and building a lightweight app per request keeps every ASGI lifespan
-    cycle isolated (``StreamableHTTPSessionManager.run()`` can only run once
-    per instance).
-    """
-    from fastapi import FastAPI
-
-    mcp = create_mcp_server()
-    mcp_http_app = mcp.streamable_http_app()
-
-    @asynccontextmanager
-    async def lifespan(_app: FastAPI):
-        async with AsyncExitStack() as stack:
-            await stack.enter_async_context(mcp.session_manager.run())
-            yield
-
-    app = FastAPI(
-        title="bluelink-mcp-worker",
-        lifespan=lifespan,
+    mcp = _get_mcp_server()
+    session_manager = StreamableHTTPSessionManager(
+        app=mcp._mcp_server,
+        event_store=None,
+        json_response=True,
+        stateless=True,
+        security_settings=mcp.settings.transport_security,
     )
-    app.add_middleware(McpAuthAndEnvMiddleware)
+    async with session_manager.run():
+        await session_manager.handle_request(scope, receive, send)
 
-    @app.get("/health")
-    async def health() -> dict[str, str]:
-        return {"status": "ok", "service": "bluelink-mcp-worker"}
 
-    app.mount("/mcp", mcp_http_app)
-    return app
+app = FastAPI(title="bluelink-mcp-worker")
+app.add_middleware(McpAuthAndEnvMiddleware)
+
+
+@app.get("/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok", "service": "bluelink-mcp-worker"}
+
+
+app.mount("/mcp", _mcp_asgi_app)
 
 
 async def run_weekly_mileage_logger(env: Any) -> dict[str, Any]:
@@ -258,7 +268,6 @@ class Default(WorkerEntrypoint):
     async def fetch(self, request: Any) -> Any:
         token = _current_env.set(self.env)
         try:
-            app = create_app()
             return await asgi.fetch(app, request, self.env, self.ctx)
         finally:
             _current_env.reset(token)

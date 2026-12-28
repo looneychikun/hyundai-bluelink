@@ -29,8 +29,8 @@ wheels = [{ url = "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94a
 
 [[packages]]
 name = "fastapi"
-version = "0.170.1"
-wheels = [{ url = "https://files.pythonhosted.org/packages/c0/ae/d3f3187ab0729655d8a0bff579a3f7fd390689c8e1107b5d685f8e030b15/fastapi-0.170.1-py3-none-any.whl", upload-time = 2026-12-28T18:23:02Z, size = 170460, hashes = { sha256 = "25253ed7e676f31d5d5b3992e106407feae8b679667a54630b7fee7c476b80d0" } }]
+version = "0.141.1"
+wheels = [{ url = "https://files.pythonhosted.org/packages/cb/03/10388a42375ee7e4ac9b94eb2c5c569c8b5795e377e701c9ac3ad63de890/fastapi-0.141.1-py3-none-any.whl", upload-time = 2026-07-29T17:18:04Z, size = 131954, hashes = { sha256 = "bfb91aa2d334c61cb35ba9a116fc123b3d3df31640b801cf57a7a78ec3f603b3" } }]
 
 [[packages]]
 name = "h11"
@@ -71,11 +71,6 @@ wheels = [{ url = "https://files.pythonhosted.org/packages/41/45/1a4ed80516f0215
 name = "mcp"
 version = "1.12.4"
 wheels = [{ url = "https://files.pythonhosted.org/packages/ad/68/316cbc54b7163fa22571dcf42c9cc46562aae0a021b974e0a8141e897200/mcp-1.12.4-py3-none-any.whl", upload-time = 2025-08-07T20:31:15Z, size = 160145, hashes = { sha256 = "7aa884648969fab8e78b89399d59a683202972e12e6bc9a1c88ce7eda7743789" } }]
-
-[[packages]]
-name = "opentelemetry-api"
-version = "1.46.2"
-wheels = [{ url = "https://files.pythonhosted.org/packages/df/7a/5fb1f2575720f2eede57a24fa0b30a44b12e38d3ca1ca1268a4df2b6475b/opentelemetry_api-1.46.2-py3-none-any.whl", upload-time = 2026-12-17T10:10:55Z, size = 66146, hashes = { sha256 = "fabde235081afc2c5a5203d5df75e15297720295c423a6258ac729b60d6ac15e" } }]
 
 [[packages]]
 name = "pydantic"
