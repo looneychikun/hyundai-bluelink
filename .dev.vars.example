@@ -1,0 +1,15 @@
+# MCP endpoint bearer token (generate with e.g. `openssl rand -hex 32`)
+MCP_AUTH_TOKEN=replace-with-strong-random-token
+
+# Hyundai USA Bluelink credentials (read-only cached status only)
+BLUELINK_USERNAME=you@example.com
+BLUELINK_PASSWORD=your-bluelink-password
+BLUELINK_PIN=1234
+# Optional: specify a VIN if your account has multiple vehicles
+# BLUELINK_VIN=KM8...
+
+# Google Sheets v4 API (OAuth 2.0 refresh token flow)
+GOOGLE_SHEET_ID=your-google-spreadsheet-id
+GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-google-oauth-client-secret
+GOOGLE_REFRESH_TOKEN=your-google-oauth-refresh-token

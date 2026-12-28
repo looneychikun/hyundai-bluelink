@@ -1,0 +1,24 @@
+# Local secrets
+.dev.vars
+.env
+.env.*
+!.dev.vars.example
+
+# Python / uv
+.venv/
+.venv-workers/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Cloudflare / pywrangler build artifacts
+.wrangler/
+python_modules/
+src/vendor/
+node_modules/
+worker-configuration.d.ts
+
+# OS / Editor
+.DS_Store

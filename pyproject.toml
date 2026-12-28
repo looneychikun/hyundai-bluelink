@@ -1,0 +1,17 @@
+[project]
+name = "bluelink-mcp-worker"
+version = "0.1.0"
+description = "Cloudflare Python Worker with read-only Bluelink MCP server and weekly Google Sheets mileage logger"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "mcp>=1.9.0,<2",
+    "tzdata>=2025.1",
+]
+
+[dependency-groups]
+dev = [
+    "workers-py",
+    "workers-runtime-sdk",
+]

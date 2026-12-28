@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bluelink-mcp-worker",
+  "main": "src/worker.py",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["python_workers"],
+  "triggers": {
+    "crons": ["0 16 * * 6"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "BLUELINK_KV",
+      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+    }
+  ]
+}
